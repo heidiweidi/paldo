@@ -6,15 +6,14 @@ import { FOREX } from "@/lib/universe";
 import { analyzeMTF, to4h, STRATEGIES, STRATEGY_VERSIONS, DEFAULT_STRATEGY_VERSION } from "@/lib/indicators";
 import { tvSymbol, TV_INTERVAL, tvUrl } from "@/lib/symbols";
 import TradingViewChart from "@/components/TradingViewChart";
+import { CHART_STUDIES } from "@/lib/chartStudies";
+import { inWatchlist, toggleWatchlist } from "@/lib/chartsStore";
 import PositionChart from "@/components/PositionChart";
 import { addJournalEntry, newEntryFromSetup } from "@/lib/journal";
 import { SHOW_PAIRING_TABS, SHOW_STRATEGY_VERSION_TOGGLE } from "@/lib/uiFlags";
 
 const STRAT = STRATEGIES.strat5;
 const GRADE_CLS = { "A+": "grade-aplus", A: "grade-a", B: "grade-b" };
-// Stochastic RSI + MACD in their own panes; volume is hidden in the widget
-// config. Module-scope constant so the chart isn't re-mounted every render.
-const STUDIES = ["StochasticRSI@tv-basicstudies", "MACD@tv-basicstudies"];
 
 const PAIRINGS = {
   A: { higher: "4h", lower: "15m", higherLabel: "4H", lowerLabel: "15m", title: "4H Bias → 15m Entry" },
@@ -111,6 +110,7 @@ export default function AssetDetail({ symbol, mkt, initialPairing = "A", src }) 
   const [bars, setBars] = useState(null); // { "4h", "1h", "15m", "5m" }
   const [state, setState] = useState("loading"); // loading | ok | error
   const [logged, setLogged] = useState(false); // quick-add-to-journal feedback
+  const [watched, setWatched] = useState(false); // is this symbol on the chart watchlist
   // v1.1 additionally requires the higher-TF bias to have swept a strong
   // low/high (the most extreme swing in the lookback window) — see the
   // toggle's tooltip and the footer for detail.
@@ -170,6 +170,7 @@ export default function AssetDetail({ symbol, mkt, initialPairing = "A", src }) 
   const m = results ? results[pairing] : null;
   const idea = useMemo(() => narrative(m, p), [m, p]);
   const tvSym = tvSymbol(mkt, symbol, src);
+  useEffect(() => { setWatched(inWatchlist(tvSym)); }, [tvSym]);
   const chartTf = chartView === "lower" ? p.lower : p.higher;
 
   const biasClass = m && m.biasHigh === "long" ? "long" : m && m.biasHigh === "short" ? "short" : "flat";
@@ -207,7 +208,11 @@ export default function AssetDetail({ symbol, mkt, initialPairing = "A", src }) 
           ))}
         </div>
         ) : null}
-        <Link href="/journal" className="back" style={{ marginLeft: "auto" }}>📓 Journal</Link>
+        <button className="btn" style={{ marginLeft: "auto", padding: "5px 10px", fontSize: 12 }} onClick={() => setWatched(toggleWatchlist(tvSym))} title="Add or remove this symbol on your chart watchlist">
+          {watched ? "★ In watchlist" : "☆ Watchlist"}
+        </button>
+        <Link href={`/charts?symbol=${encodeURIComponent(tvSym)}`} className="back">📈 Charts</Link>
+        <Link href="/journal" className="back">📓 Journal</Link>
         <span className="filter-title">{STRAT.name}</span>
         {m?.grade ? <span className={`grade ${GRADE_CLS[m.grade] || ""}`}>{m.grade}</span> : null}
       </div>
@@ -234,7 +239,7 @@ export default function AssetDetail({ symbol, mkt, initialPairing = "A", src }) 
       {m && state === "ok" ? (
         <>
           <div className="chart-panel" style={{ marginBottom: 16 }}>
-            <TradingViewChart symbol={tvSym} interval={TV_INTERVAL[chartTf]} studies={STUDIES} />
+            <TradingViewChart symbol={tvSym} interval={TV_INTERVAL[chartTf]} studies={CHART_STUDIES} />
           </div>
 
           <div style={{ marginBottom: 16 }}>

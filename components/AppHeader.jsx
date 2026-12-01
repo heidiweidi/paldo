@@ -65,6 +65,7 @@ export default function AppHeader({ active = "scanner", children }) {
             </div>
             <nav className="drawer-nav" aria-label="Pages">
               <Link href="/" className={active === "scanner" ? "on" : ""} onClick={() => setOpen(false)}>Scanner</Link>
+              <Link href="/charts" className={active === "charts" ? "on" : ""} onClick={() => setOpen(false)}>📈 Charts</Link>
               <Link href="/journal" className={active === "journal" ? "on" : ""} onClick={() => setOpen(false)}>📓 Journal</Link>
             </nav>
             <div className="drawer-body">
