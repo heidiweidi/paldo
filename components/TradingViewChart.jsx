@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 // Momentum context beneath the candles. Liquidity Sweep / MSS / FVG / Breaker
 // Block still aren't drawable via TradingView's basic-studies widget, so the
@@ -13,8 +13,10 @@ import { useEffect, useRef } from "react";
 const DEFAULT_STUDIES = ["StochasticRSI@tv-basicstudies", "MACD@tv-basicstudies"];
 
 // Embeds the TradingView Advanced Chart via the legacy tv.js widget loader.
-export default function TradingViewChart({ symbol, interval = "240", height = 520, studies = DEFAULT_STUDIES }) {
+export default function TradingViewChart({ symbol, interval = "240", height = 520, studies = DEFAULT_STUDIES, allowSymbolChange = true }) {
   const ref = useRef(null);
+  // Several charts can be on one page (the Charts workspace), so each needs its own container id.
+  const cid = "tv_" + useId().replace(/[^a-zA-Z0-9]/g, "");
 
   useEffect(() => {
     let cancelled = false;
@@ -33,7 +35,7 @@ export default function TradingViewChart({ symbol, interval = "240", height = 52
         style: "1",
         locale: "en",
         hide_side_toolbar: false,
-        allow_symbol_change: true,
+        allow_symbol_change: allowSymbolChange,
         withdateranges: true,
         studies,
         hide_volume: true, // volume overlay off — Stoch RSI + MACD replace it
@@ -64,7 +66,7 @@ export default function TradingViewChart({ symbol, interval = "240", height = 52
     return () => {
       cancelled = true;
     };
-  }, [symbol, interval, studies]);
+  }, [symbol, interval, studies, allowSymbolChange]);
 
-  return <div id="tv_advanced_chart" ref={ref} className="tvchart" style={{ height }} />;
+  return <div id={cid} ref={ref} className="tvchart" style={{ height }} />;
 }
